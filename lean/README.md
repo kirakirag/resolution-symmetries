@@ -1,6 +1,6 @@
 # Lean formalization
 
-This directory contains the complete Lean 4.36.0 project for [Two hierarchies for resolution with symmetries](https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.0) by **kirakirag**. The project imports only Lean’s standard library. Run `lake build` here, then import `Publication` to use the whole development.
+This directory contains the complete Lean 4.36.0 project for [Two hierarchies for resolution with symmetries](https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.1) by **kirakirag**. The project imports only Lean’s standard library. Run `lake build` here, then import `Publication` to use the whole development.
 
 ## Where to start
 
@@ -35,7 +35,7 @@ sha256sum reports/source-sha256.txt
 (cd lean && sha256sum -c ../reports/source-sha256.txt)
 ```
 
-The manifest SHA-256 digest for v1.0.0 is
+The manifest SHA-256 digest for v1.0.1 is
 
 ```text
 1d4f7d61722dcc72c0482efb5075a762d29d00146cef18f8f1f8a6e85d86cde0

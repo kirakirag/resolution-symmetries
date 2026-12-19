@@ -181,10 +181,18 @@ achieves two against a stronger system, optimal by \cite[Lemma 12]{G}. For one l
 versus resolution see \cite{R}.
 
 \section{An elementary source of width}\label{sec:base}
-The next lemma uses the modified graph tautologies of Bonet and
-Galesi \cite{BG}. We give the argument for the particular encoding used
-here because the shape of the short proof matters. The width argument uses the
-partial-assignment method of Atserias and Dalmau \cite{AD}. Put $w=\lfloor n/2\rfloor$.
+We use a variant of the modified graph tautologies of Bonet and Galesi
+\cite{BG}. The short proof uses the descent of St{\aa}lmarck \cite{Stal} and the
+regular refutations of Bonet and Galesi \cite[Theorems~3.1--3.2]{BG}. We spell out
+the pivot order and literal counts needed for the simulations below.
+
+Put $w=\lfloor n/2\rfloor$. Ben-Sasson and Johannsen
+\cite[Theorem~9 and Lemma~10]{BJ} prove the corresponding width bound for a
+related ordering formula by keeping a total order and a successor for each
+relevant point. Our version uses predecessors and removes the fixed chain endpoints.
+The method is the partial-assignment characterization of Atserias and Dalmau
+\cite{AD}. See also Seth's Lean formalization \cite{Seth} of the predecessor
+strategy and the cubic upper bound for a related encoding.
 
 \begin{lem}\label{lem:base}
 There is a $3$-CNF $F_n$ on $n(2n-3)$ variables with $O(n^3)$
@@ -288,9 +296,12 @@ parent with false pivot literal. At a live pivot resolve the retained subclauses
 pivot literals remain and otherwise take a parent already contained in the target. At most
 one variable per block survives, so this gives a refutation of width less than $W$.
 \end{proof}
-For related width-to-size arguments by XOR substitution see \cite[Theorem 4]{BT}. The
-two-bit restriction count also appears in \cite[\S6, eqs.~(6.9)--(6.10)]{Art}. We use both
-the two-bit and the three-bit equality predicates to control the support of a move.
+For $b=2$, equality is the complement of XOR. Up to this change of sign, the
+restriction and union bound are those of Fleming, Pitassi and Robere
+\cite[Lemma~6.1]{FPR}. See also \cite[\S6, eqs.~(6.9)--(6.10)]{Art} for the count
+and \cite[Theorem~4]{BT} for a related XOR bound. For $b=3$ we set both fixed
+bits to the same value so that equality still reduces to a literal. Using both
+block sizes lets us control the support of a move.
 
 \paragraph{Simulating a base resolution.}
 Consider a base inference from $A\vee v$ and $B\vee\neg v$. For a desired representative of
@@ -353,6 +364,10 @@ main clause to a data representative. Lemma~\ref{lem:random} with $W=w$ gives th
 bound.
 
 \section{One more moved variable}\label{sec:local}
+Gaevoy uses auxiliary variables fixed by units to control the support needed to
+exchange clauses \cite[Definition~16 and Theorems~17--19, 30]{G}. Here we attach
+one set of variables to a signed literal and a second set to each of its variants.
+
 For $A_{n,s}$ put $b=2$ if $s$ is even and $b=3$ otherwise. Write $s=b+2u$ and lift $F_n$ by
 $E_b$. Add fresh auxiliary variables called pads, always positively in main clauses, with a
 negative unit for each. For every signed base literal $\ell$ provide $s$ common pads and,
@@ -412,6 +427,13 @@ there is none, use a dummy anchor. Let $j\in\{0,1\}$ be the chosen positive vari
 anchor, with $j=0$ for a dummy.
 
 \paragraph{Labels and guards.}
+Arai and Urquhart \cite[\S4, Lemmas~3--4]{AU} distinguish clauses by padding
+them to different widths. Gaevoy \cite[Theorem~33 and full version, Theorem~38]{G}
+uses width together with the number of negations. At fixed width we can equivalently
+count positive literals. Here and in the construction of $S_n$ we use the
+\emph{difference} between two such counts to bound the number of reversals
+needed to exchange the clauses.
+
 Fix the displayed literal order within each base clause. Index both $D$ and $N$ variants by
 $0,1$, taking $N^+$ first. List all pairs of a base clause and a binary vector of its
 length. Put $L$ equal to the list length, so $L\le8|F_n|\le24n^3$. For a representative,
@@ -668,9 +690,9 @@ witnesses separate adjacent source costs.
 
 \section*{Formal verification}
 \addcontentsline{toc}{section}{Formal verification}
-The \link{https://github.com/kirakirag/resolution-symmetries/tree/v1.0.0/lean}{formalization} uses Lean 4.36.0 and its standard library. Run \file{lake build} in \file{lean/} and import \file{Publication} for all statements. The manuscript (\link{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}) and the code (Apache 2.0) are available at
+The \link{https://github.com/kirakirag/resolution-symmetries/tree/v1.0.1/lean}{formalization} uses Lean 4.36.0 and its standard library. Run \file{lake build} in \file{lean/} and import \file{Publication} for all statements. The manuscript (\link{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}) and the code (Apache 2.0) are available at
 \begin{center}\small
-\url{https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.0}
+\url{https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.1}
 \par\bigskip
 \renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{6pt}
 \begin{tabular}{@{}ll@{}}
@@ -710,7 +732,7 @@ literature searches and technical checks. Formal checking cannot establish prior
 settle which convention an earlier author intended.
 
 \phantomsection\addcontentsline{toc}{section}{References}
-\begin{thebibliography}{11}\small\setlength{\itemsep}{4pt}\setlength{\parskip}{0pt}
+\begin{thebibliography}{15}\small\setlength{\itemsep}{4pt}\setlength{\parskip}{0pt}
 \bibitem{AU} N. H. Arai and A. Urquhart.
 \link{https://doi.org/10.1007/10722086_3}{Local symmetries in propositional logic}.
 TABLEAUX 2000, pp.~40--51.
@@ -719,14 +741,20 @@ TABLEAUX 2000, pp.~40--51.
 \bibitem{AD} A. Atserias and V. Dalmau.
 \link{https://doi.org/10.1016/j.jcss.2007.06.025}{A combinatorial characterization of resolution width}.
 J. Comput. System Sci. 74 (2008), 323--334.
+\bibitem{BJ} E. Ben-Sasson and J. Johannsen.
+\link{https://doi.org/10.1007/978-3-642-14186-7_4}{Lower bounds for width-restricted clause learning on small width formulas}.
+SAT 2010, pp.~16--29. \link{https://www.ifi.lmu.de/institut/personen/jjohannsen/jj_papers/lemwidth_sat.pdf}{Author version}.
 \bibitem{BG} M. L. Bonet and N. Galesi.
 \link{https://doi.org/10.1007/s000370100000}{Optimality of size-width tradeoffs for resolution}.
 Comput. Complexity 10 (2001), 261--276.
 \bibitem{BT} I. Bonacina and N. Talebanfard.
 \link{https://doi.org/10.4230/LIPIcs.IPEC.2015.248}{Strong ETH and resolution via games and the multiplicity of strategies}. IPEC 2015, pp.~248--257.
+\bibitem{FPR} N. Fleming, T. Pitassi and R. Robere.
+\link{https://doi.org/10.4230/LIPIcs.ITCS.2022.70}{Extremely deep proofs}.
+ITCS 2022, article 70.
 \bibitem{G} N. Gaevoy.
 \link{https://doi.org/10.4230/LIPIcs.MFCS.2026.97}{The power of small symmetries}.
-MFCS 2026, article 97. \link{https://arxiv.org/abs/2606.25895}{Full version}. Theorem numbers refer to the conference version.
+MFCS 2026, article 97. \link{https://arxiv.org/abs/2606.25895}{Full version}. Theorem numbers refer to the conference version unless otherwise indicated.
 \bibitem{K} B. Krishnamurthy.
 \link{https://doi.org/10.1007/BF00265682}{Short proofs for tricky formulas}.
 Acta Inform. 22 (1985), 253--275.
@@ -734,6 +762,13 @@ Acta Inform. 22 (1985), 253--275.
 \link{https://github.com/kolinhuang0427/open-math-results/blob/313fcff443d5470f67193aefae7e4f8baecf1ca0/targets/gaevoy-2606.25895-src2-1/PROOF.md}{Exponential separation of 1-SRC-II from resolution}. Guarded Tseitin construction, revision \texttt{313fcff}.
 \bibitem{SS} P. Schweitzer and C. Seebach.
 \link{https://doi.org/10.4230/LIPIcs.STACS.2021.58}{Resolution with symmetry rule applied to linear equations}. STACS 2021, article 58.
+\bibitem{Seth} K. Seth.
+\link{https://github.com/cslib-community/cslib-frontier/blob/36c3119f780a00127bab0f4cc1b02197a511d34e/CslibFrontier/Logics/Propositional/Resolution/OrderingPrinciple.lean}{\file{OrderingPrinciple.lean}}
+and \link{https://github.com/cslib-community/cslib-frontier/blob/36c3119f780a00127bab0f4cc1b02197a511d34e/CslibFrontier/Logics/Propositional/Resolution/OrderingPrincipleWidth.lean}{\file{OrderingPrincipleWidth.lean}}.
+Cslib Frontier, resolution modules, revision \file{36c3119}, 6 December 2026.
+\bibitem{Stal} G. St{\aa}lmarck.
+\link{https://doi.org/10.1007/s002360050044}{Short resolution proofs for a sequence of tricky formulas}.
+Acta Inform. 33 (1996), 277--280.
 \bibitem{Sz} S. Szeider.
 \link{https://doi.org/10.1007/s00224-004-1192-0}{The complexity of resolution with generalized symmetry rules}.
 Theory Comput. Syst. 38 (2005), 171--188.

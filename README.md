@@ -2,7 +2,7 @@
 
 **kirakirag** · Preprint · 19 December 2026
 
-[Read the paper](paper/two-hierarchies.pdf) · [LaTeX source](paper/main.tex) · [Lean 4 proofs](lean/Publication.lean) · [Version 1.0.0 downloads](https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.0)
+[Read the paper](paper/two-hierarchies.pdf) · [LaTeX source](paper/main.tex) · [Lean 4 proofs](lean/Publication.lean) · [Version 1.0.1 downloads](https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.1)
 
 How much can moving one more variable shorten a resolution proof? For static local copies under full signed permutations, one more name can reduce an exponential number of ordinary resolution steps to a polynomial number of lines. A second family exhibits the same phenomenon when the budget counts sign reversals.
 

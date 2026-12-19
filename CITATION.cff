@@ -4,11 +4,11 @@ title: "Two hierarchies for resolution with symmetries"
 type: software
 authors:
   - family-names: "kirakirag"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-19"
 license: Apache-2.0
 repository-code: "https://github.com/kirakirag/resolution-symmetries"
-url: "https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.0"
+url: "https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.1"
 keywords:
   - "proof complexity"
   - "resolution"
@@ -20,7 +20,7 @@ preferred-citation:
   authors:
     - family-names: "kirakirag"
   year: 2026
-  version: "1.0.0"
+  version: "1.0.1"
   license: CC-BY-4.0
   notes: "Preprint with Lean 4 formalization"
-  url: "https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.0"
+  url: "https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.1"
