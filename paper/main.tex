@@ -1,0 +1,744 @@
+% Two hierarchies for resolution with symmetries
+% kirakirag, 19 December 2026. Licensed under CC BY 4.0.
+% https://creativecommons.org/licenses/by/4.0/
+\documentclass[11pt,a4paper]{article}
+\newcommand{\DoNotLoadEpstopdf}{}
+
+% This paper compiles as a single file with pdfLaTeX.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=33mm,top=31mm,bottom=32mm,headheight=15pt,headsep=15pt]{geometry}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage[scaled=.91]{inconsolata}
+\usepackage{microtype,booktabs,fancyhdr,xcolor,hyperref}
+\definecolor{linkink}{HTML}{223F63}
+\hypersetup{colorlinks=true,urlcolor=linkink,citecolor=linkink,linkcolor=linkink,
+  pdftitle={Two hierarchies for resolution with symmetries},
+  pdfsubject={Proof complexity},pdfkeywords={resolution, local symmetries, formal verification}}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\src}{\mathrm{SRC}}
+\newcommand{\sr}{\mathrm{SR}}
+\newcommand{\lo}[1]{#1\text{-}\sr\text{-II}}
+\newcommand{\ls}[1]{#1\text{-}\src\text{-II}}
+\newcommand{\sgn}{\mathrm{rev}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\link}[2]{\href{#1}{#2}}
+
+\linespread{1.075}
+\setlength{\parindent}{1.35em}
+\setlength{\emergencystretch}{1.4em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\footnotesize\textsc{Two hierarchies for resolution with symmetries}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+
+\title{Two hierarchies for resolution with symmetries}
+\newcommand{\paperbyline}{kirakirag}
+\author{\paperbyline}
+\hypersetup{pdfauthor={\paperbyline}}
+\date{19 December 2026}
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \begin{center}
+  {\fontsize{20.5}{25}\selectfont\bfseries \@title\par}
+  \vspace{14pt}
+  {\large\@author\par}
+  \vspace{5pt}
+  {\normalsize\@date\par}
+  \end{center}\par\vspace{7pt}}
+\makeatother
+\renewenvironment{abstract}
+  {\small\begin{list}{}{\setlength{\leftmargin}{1.7em}\setlength{\rightmargin}{1.7em}}
+   \item[]\textsc{Abstract.}\enspace\ignorespaces}
+  {\end{list}}
+\begin{document}
+\maketitle
+\begin{abstract}
+We study resolution rules that copy an earlier derivation under a signed permutation of
+variables. For every sufficiently large $N$ and every $1\le k\le\lfloor\log_2 N\rfloor$, we
+construct a formula on exactly $N$ variables with a refutation of at most $18N^2$ lines
+using positive local permutations of support at most $k+1$. Signed local permutations of
+support at most $k$ require $2^{\Omega(\sqrt{N/(k+1)})}$ ordinary resolution steps, even
+when copies and weakening are free. This gives the additive gap asked for by Gaevoy under
+the static rule charging every name moved by the full permutation. If the cost counts only
+changes on the source, the underlying family admits short proofs at budget $k$ for $k\ge2$.
+We also separate adjacent sign budgets. For each $r\ge1$, global moves reversing $r$ signs
+and moving $r+2$ names give short proofs on a family requiring exponentially many
+resolutions when local moves may reverse at most $r-1$ signs and rename arbitrarily. At two
+reversals a separate construction needs only a global signed transposition. The finite
+bounds are verified in Lean 4.
+\end{abstract}
+
+\section{Introduction}
+
+How much can a single additional moved variable shorten a resolution proof? In a local
+symmetry step the prover can reuse a derivation after permuting its variables, provided that
+the renamed premises are still inputs. Gaevoy \cite[\S6]{G} asked whether an additive
+increase in the support budget could yield an exponential improvement even below logarithmic
+support. Under full permutations, one more name suffices. A second hierarchy arises when we
+count sign reversals.
+
+A signed permutation $\pi$ permutes the variable names, may complement each image, and
+commutes with negation. Its support size counts names $x$ with $\pi(x)\ne x$. Its reversal
+count $\sgn(\pi)$ counts names $x$ for which $\pi(x)$ is negative. Both budgets apply to
+each inference. The reversal count uses the orientation of the given formula.
+Section~\ref{sec:boundary} compares the two support conventions.
+\begin{thm}\label{th:main}
+For every $n\ge3$ and the indicated integer budgets there are explicit unsatisfiable CNFs
+with the bounds below. The short proofs have polynomial length for fixed budgets. Every
+refutation in the corresponding lower system has at least $(4/3)^{\lfloor
+n/2\rfloor}\ge2^{\lfloor n/6\rfloor}$ lines.
+\end{thm}
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Formula & Short proof & Exponential lower bound\\
+\midrule
+$A_{n,s}$, $s\ge2$ & Local, positive, support $\le s$ & Local, signed, support $\le s-1$\\
+$H_{n,r}$, $r\ge1$ & Global, $\sgn\le r$, support $\le r+2$ & Local, $\sgn\le r-1$\\
+$S_n$ & Global, signed, support $\le2$ & Local, $\sgn\le1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent The last two lower bounds allow arbitrary support. Theorem~\ref{th:cuts} shows
+that all three bounds hold even when we charge only for ordinary resolution. For $r=1$ the
+global move exchanges two data variables and flips one guard in place. The move for $S_n$
+complements the two names it exchanges.
+
+\paragraph{Proof idea.}
+All three families encode an ordering contradiction. A short proof keeps one encoding of
+each positive comparison and recovers the others just before resolving on it. In $H_{n,r}$
+two variants of equal width differ by $r$ in their counts of positive literals, preventing a
+cheaper move from interchanging them. Two rows of guards make this interchange a global
+symmetry.
+
+\section{Proof systems and quantitative bounds}\label{sec:rules}
+A CNF $F$ is a set of clauses, each a set of literals. Each line has a fixed justification
+and premises $\Gamma\subseteq F$. An input must be among its own premises. Given $x\in A$
+and $\neg x\in B$, resolve $A,B$ to $(A\setminus\{x\})\cup(B\setminus\{\neg x\})$ with
+premises containing both parent premise sets. A static local copy of an earlier line has the
+form
+\[
+  (\Gamma,C)\ \longmapsto\ (\Delta,\pi C),
+  \qquad \pi\Gamma\subseteq\Delta\subseteq F .
+\]
+Global copies require $\Gamma=\pi\Gamma=\Delta=F$. Each input or inference costs one line. A
+refutation ends with the empty clause. Our short proofs load all inputs first, keep
+$\Gamma\subseteq\Delta$ at copies and have polynomial-size permutation and premise lists.
+
+\paragraph{Convention on permutations.}
+We use static symmetry rules \cite{K,U,AU,Sz,G}. Gaevoy's Definition~1 \cite{G} does not
+specify injectivity. We require a bijection on the full literal set \cite[Definitions
+3--4]{SS}. See also \cite[Remark 3]{G} and \cite[\S\S2--4]{Sz} on homomorphisms. A moved
+name counts even if absent from both $C$ and $\Gamma$. Our short proofs fix names outside
+the formula. In Gaevoy's notation SR preserves signs, SRC permits flips, and I and II mean
+global and local. The first row separates $\lo{s}$ from $\ls{(s-1)}$. Theorem~\ref{th:main}
+leaves dynamic rules and general substitutions open.
+
+\paragraph{Finite bounds.}
+Here $N$ and $M$ count distinct occurring names and input clauses, including auxiliary names
+and units. The proof lengths include the initial load.
+\begin{center}\small
+\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Formula & $N$ at most & $M$ at most & Short proof length at most\\
+\midrule
+$A_{n,s}$ & $15sn^2$ & $60sn^3$ & $260sn^3$\\
+$H_{n,r}$ & $400n^3+4rn^2$ & $400n^3+4rn^2$ & $34000n^6+100rn^3$\\
+$S_n$ & $200n^3$ & $200n^3$ & $10200n^6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The exponent is linear in the family parameter $n$, as in \cite[Definition 9]{G}. Fixed
+budgets give lower bounds of $2^{\Omega(\sqrt N)}$ for $A_{n,s}$ and $2^{\Omega(N^{1/3})}$
+for the other two families. Section~\ref{sec:local} also treats budgets depending on the
+exact value of $N$.
+
+\paragraph{Prior work.}
+Gaevoy \cite[Theorem 30]{G} gives a multiplicative local gap. Corollary~\ref{cor:exact}
+gives a gap of one. For larger supports and global hierarchies see \cite[Corollary 20 and
+Theorem 31]{G}. Against unrestricted positive local moves, Gaevoy proves a separation at
+global signed support $164$ and suggests $54$ \cite[Theorem 33 and Remark 34]{G}. Our $S_n$
+achieves two against a stronger system, optimal by \cite[Lemma 12]{G}. For one local flip
+versus resolution see \cite{R}.
+
+\section{An elementary source of width}\label{sec:base}
+The next lemma uses the modified graph tautologies of Bonet and
+Galesi \cite{BG}. We give the argument for the particular encoding used
+here because the shape of the short proof matters. The width argument uses the
+partial-assignment method of Atserias and Dalmau \cite{AD}. Put $w=\lfloor n/2\rfloor$.
+
+\begin{lem}\label{lem:base}
+There is a $3$-CNF $F_n$ on $n(2n-3)$ variables with $O(n^3)$
+clauses. Every resolution refutation uses a clause of width at least
+$w$. It has a refutation with $O(n^3)$ lines, at most two negative
+literals in any line, and no repeated pivot along any path.
+\end{lem}
+\begin{proof}
+Use distinct variables $x_{ji}$ for ordered pairs of different
+elements of $[n]$. Think of $x_{ji}$ as $j$ preceding $i$.
+Include antisymmetry and transitivity, with displayed indices distinct,
+\[
+ \neg x_{ij}\vee\neg x_{ji},\qquad
+ \neg x_{ij}\vee\neg x_{jk}\vee x_{ik}.
+\]
+For each $i$, list the other indices $j_1,\ldots,j_{n-1}$ in increasing
+order. Use the clauses
+\[
+ \neg z_{i,t-1}\vee x_{j_t i}\vee z_{i,t}\quad(1\le t\le n-1),
+ \qquad z_{i,0}=1,\quad z_{i,n-1}=0 .
+\]
+Remove the false endpoint literals. Each intermediate $z$ is fresh. Thus there are $n(n-1)$
+comparison variables and $n(n-2)$ chain variables. Every base input uses distinct names and
+has at most one positive comparison.
+
+\emph{Short proof.}
+Resolve along each chain to obtain
+$P_i^n=\bigvee_{j\le n,\,j\ne i}x_{ji}$.
+Given $P_i^m$ for $1\le i\le m$, fix $i<m$. Starting with $P_m^m$,
+resolve away each $x_{jm}$ with $j<m$, using antisymmetry if $j=i$
+and transitivity $j\to m\to i$ otherwise. This gives
+$\neg x_{mi}\vee P_i^{m-1}$. Resolve with $P_i^m$ and repeat for
+each $i<m$. Descend from $m=n$ to $2$, ending with $P_1^1=\varnothing$.
+The number of resolution steps is
+$n(n-2)+\sum_{m=2}^n m(m-1)$. Within a stage all pivots along any
+one path are distinct and have largest endpoint $m$. The chain
+pivots occur only at the start. The asserted bound on negative
+literals follows directly. Each derived chain prefix has positive comparisons and at most
+one terminal positive $z$. In the descent the only possible negative literal on a derived
+line in the computation for $i$ is $\neg x_{mi}$.
+
+\emph{Width.}
+Call an assignment on at most $w$ queried variables admissible if it
+is witnessed by a strict total order on the following named points.
+Include both endpoints of every queried $x$, and for each $i$ with
+at least one queried $z_{i,t}$ include $i$ and one chosen predecessor
+$f(i)=j_k$ strictly before $i$. Queried $x$'s must agree with the
+order, and queried $z_{i,t}$ are true exactly when $t<k$.
+The empty assignment is admissible. Forgetting variables and restricting
+the witness preserves admissibility. No admissible assignment falsifies
+an input clause. In the chain the only potentially demanding step is
+$t=k$, where the named predecessor suffices.
+
+From fewer than $w$ queries one can answer one more query. At most
+$2(w-1)$ points are in use. For a new pair add missing endpoints in
+any order. For a new chain reuse its witness if present, or include
+$i$ if necessary and insert a fresh point strictly below it. There are enough unused points
+since $2(w-1)+2\le n$.
+Thus if all lines had width below $w$, a falsifying admissible
+assignment on the variables of a resolvent could be extended to its
+pivot and restricted to a falsified parent. Starting at the empty
+clause would contradict admissibility at an input.
+\end{proof}
+
+\section{Equality substitution and simulation of a pivot}\label{sec:lift}
+Replace each base variable by a disjoint block of $b\in\{2,3\}$ bits. Write
+$a_0,\ldots,a_{b-1}$ for one block. The equality predicate $E_b$ is true when all bits
+agree. A positive occurrence is represented by the conjunction of the clauses $D_j$ and a
+negative occurrence by the conjunction of $N^+,N^-$, where
+\[
+  D_j=a_j\vee\neg a_{j+1\bmod b},\qquad
+  N^+=\bigvee_{j=0}^{b-1}a_j,\qquad
+  N^-=\bigvee_{j=0}^{b-1}\neg a_j .
+\]
+The cyclic implications force equality. To lift a base clause take all unions obtained by
+choosing one representing clause for each literal. We call each union a representative. We
+may invert the substitution on designated blocks, interchanging the positive and negative
+families there.
+
+\begin{lem}\label{lem:random}
+If every resolution refutation of $F$ has width at least $W$, every ordinary refutation of
+the lift has at least $(2b/(b+1))^W$ lines. The bound also holds for any subset of the
+lifted clauses that admits a refutation.
+\end{lem}
+\begin{proof}
+Independently in each block leave one uniformly random bit live and set the others to one
+common fair bit. On this restriction $E_b$ means that the live bit equals the common bit.
+For example, with the other bits set to zero, exactly one positive variant survives, reduced
+to the negation of the live bit. Among the two negative variants only $N^+$ survives,
+reduced to the live bit. With the other bits set to one the roles of the signs reverse. Thus
+the remaining input clauses are base clauses after a signed renaming, possibly with
+repetitions. Inverting a block changes only the renaming.
+
+In a clause meeting a block pick any literal of that block. It is set true with probability
+$(b-1)/(2b)$. Hence a clause meeting at least $W$ blocks survives with probability at most
+$((b+1)/(2b))^W$. With fewer than the stated number of lines the union bound gives a
+restriction satisfying every such line.
+
+For each unsatisfied line derive a subclause of its restriction. At a fixed pivot take the
+parent with false pivot literal. At a live pivot resolve the retained subclauses if both
+pivot literals remain and otherwise take a parent already contained in the target. At most
+one variable per block survives, so this gives a refutation of width less than $W$.
+\end{proof}
+For related width-to-size arguments by XOR substitution see \cite[Theorem 4]{BT}. The
+two-bit restriction count also appears in \cite[\S6, eqs.~(6.9)--(6.10)]{Art}. We use both
+the two-bit and the three-bit equality predicates to control the support of a move.
+
+\paragraph{Simulating a base resolution.}
+Consider a base inference from $A\vee v$ and $B\vee\neg v$. For a desired representative of
+$A\vee B$, use exactly its choices on $A$ and $B$, including on their intersection. On the
+pivot block obtain all the $D_j$ and both $N$ clauses. Resolve $N^+$ successively with
+$D_{b-2},\ldots,D_0$ to derive $a_0$. Resolve $N^-$ with $D_1,\ldots,D_{b-1}$ to derive
+$\neg a_0$. Both conclusions also carry the union of the two lifted contexts. A final
+resolution derives the desired representative in $2b-1$ ordinary steps. An inverted pivot
+only interchanges the roles of the parents. The constructions below supply the missing
+representatives.
+
+\section{Why local copies cannot shorten the restricted proof}\label{sec:proj}
+Separate the variables into data $X$ and auxiliaries $Y$. Write $C|_X$ for deletion of all
+auxiliary literals, even when some auxiliary literal would satisfy $C$. Restriction by an
+assignment to $Y$ instead discards satisfied clauses and projects the rest. The following
+version of the argument of \cite[Theorem 18]{G} records how to handle nested copies.
+
+\begin{lem}[Static projection]\label{lem:fixed}
+Suppose every allowed permutation $\pi$ and every input $C$ for which $\pi C$ is an input
+satisfy $(\pi C)|_X=C|_X$. After any fixed assignment to $Y$, a static local refutation with
+$L$ lines yields an ordinary refutation of the restricted input with at most $L$ lines.
+\end{lem}
+\begin{proof}
+First work without weakening, using resolutions with a unique complementary pair across
+their parents. Inductively attach an ordinary derivation tree to each line. Its leaves
+belong to that line's premise set. Each node has the same projection as some original proof
+line no later than the current one. For inputs and resolutions, take a leaf or join the
+earlier trees.
+
+For a copy, rename the entire source tree by $\pi$. Every leaf maps back to an input by the
+premise condition, so its projection is unchanged. This propagates up the tree. If a pivot
+lies in $X$, its complementary pair in the projected parents remains the unique pair after
+the copy. If it lies in $Y$, the projected parents have no clash before or after the copy.
+In both cases the projection of the resolvent is unchanged. This works even for permutations
+mixing data and auxiliaries. The induction handles each copy separately, with no bound on a
+composite permutation.
+
+Thus the final tree uses at most $L$ distinct projections. Traverse it from leaves to root.
+Keep the exact projection of every unsatisfied node, allowing weakening temporarily. At a
+live pivot both parents of an unsatisfied conclusion are unsatisfied, and their projections
+resolve to its projection. At an assigned pivot the parent with false pivot literal suffices
+by weakening. Keep the first occurrence of each projected clause and redirect later
+references to it. Then eliminate weakening by carrying stronger subclauses forward, skipping
+a resolution whenever a pivot has disappeared.
+
+For a proof initially allowing weakening, tautologies and arbitrary pivot pairs, first keep
+a subclause of each non-tautological line. Skip weakening. A non-tautological resolvent with
+a tautological parent contains the other parent. For two retained parents, use a subclause
+already missing the pivot when possible and otherwise resolve. A second clash would make the
+original resolvent tautological. Copies retain the images of the selected subclauses, using
+no extra premises. This normalization preserves the empty clause and costs no extra lines.
+\end{proof}
+
+\paragraph{Applying the lemma.}
+The main clauses below consist of data representatives with additional literals. All other
+clauses use only auxiliaries and are shorter than every main clause. Permutations preserve
+width, so it suffices to show that each main clause mapping into the input is fixed.
+Assigning all auxiliaries false satisfies all auxiliary clauses and reduces each surviving
+main clause to a data representative. Lemma~\ref{lem:random} with $W=w$ gives the lower
+bound.
+
+\section{One more moved variable}\label{sec:local}
+For $A_{n,s}$ put $b=2$ if $s$ is even and $b=3$ otherwise. Write $s=b+2u$ and lift $F_n$ by
+$E_b$. Add fresh auxiliary variables called pads, always positively in main clauses, with a
+negative unit for each. For every signed base literal $\ell$ provide $s$ common pads and,
+independently, $u$ pads for each variant of its representing clause. Every occurrence of a
+chosen variant includes the common pads of $\ell$ and its own variant pads. No other sharing
+occurs.
+
+\paragraph{Lower bound at support $s-1$.}
+If a name is fixed, each of its two literals has unchanged membership in a clause and its
+image. If the underlying base clauses differ as sets, at least one signed literal occurs in
+just one clause. Its $s$ common pads all change membership. If a shared literal uses
+different variants, then $2u$ variant pads change membership. In addition, all $b$ data
+names of its block change status. For $N^+,N^-$ every sign changes. For two distinct $D_j$
+on two bits both signs change. On three bits the shared bit has opposite signs and the two
+other bits each occur on just one side. No other literal of the base input uses that block.
+Thus a change requires at least $b+2u=s$ names. Section~\ref{sec:proj} applies.
+
+\paragraph{Upper bound at support $s$.}
+Maintain $D_0$ for every positive literal and all choices of $N^+,N^-$ for negative
+literals. There are at most four representatives per base line by Lemma~\ref{lem:base}.
+Remove pads from the required input clauses by resolving against the units. To recover $D_j$
+for $j\ne0$ at a pivot $x$, rotate its data block by $j$ and exchange the two $u$-element
+pad sets for the positive variants $0$ and $j$. This positive permutation has support $s$.
+
+For legality, let $P$ contain the base pivots used so far in a line's ancestry. Its premise
+set can include all pins and every main clause whose positive literals outside $P$ use
+variant zero. The initial representatives use $P=\varnothing$. Regularity ensures that the
+next pivot $x$ is absent from the positive parent's $P$. The rotation sends every positive
+occurrence of $x$ in its supporting inputs from variant $0$ to $j$. The negative variants
+are invariant, and the units are permuted. The premise set after copying can include both
+sets by adding $x$ to $P$. At a cut take the union of the parent sets and include the pivot.
+This proves legality even when earlier dependencies must be retained. Section~\ref{sec:lift}
+now supplies the refutation.
+
+\begin{cor}[Exact variable counts]\label{cor:exact}
+Let $k\ge1$, $D=15(k+1)$, $N\ge D^3$ and $n=\lfloor\sqrt{N/D}\rfloor$. There is a formula
+with exactly $N$ variables on which $\lo{(k+1)}$ has a refutation of at most $18N^2$ lines
+and $\ls{k}$ requires at least $2^{\lfloor n/6\rfloor}$ lines.
+\end{cor}
+\begin{proof}
+Since $Dn^2\le N$, add fresh negative units to $A_{n,k+1}$ to reach exactly $N$ names. They
+are shorter than every main clause and have empty projection. The short permutations fix the
+fresh names. Thus the lower bound persists, and the short proof costs at most
+\[
+  260(k+1)n^3+N\le (52/3)Nn+N\le18Nn\le18N^2,
+\]
+since $D\le n\le N$. Also $N<D(n+1)^2\le4n^3$. Hence $2^{\lfloor n/6\rfloor}$ eventually
+exceeds any fixed polynomial in $N$, uniformly over these budgets.
+\end{proof}
+For large $N$, all $1\le k\le\lfloor\log_2N\rfloor$ satisfy $D^3\le N$. This includes every
+eventually positive sublogarithmic budget $k(N)$ without any monotonicity assumption.
+
+\section{One more reversed sign}\label{sec:sign}
+We now construct $H_{n,r}$. Use $E_2$ on all blocks of $F_n$. Each base input $B$ has at
+most one positive comparison $x_{ab}$. Call that comparison variable its anchor $v$. If
+there is none, use a dummy anchor. Let $j\in\{0,1\}$ be the chosen positive variant of the
+anchor, with $j=0$ for a dummy.
+
+\paragraph{Labels and guards.}
+Fix the displayed literal order within each base clause. Index both $D$ and $N$ variants by
+$0,1$, taking $N^+$ first. List all pairs of a base clause and a binary vector of its
+length. Put $L$ equal to the list length, so $L\le8|F_n|\le24n^3$. For a representative,
+replace the variant index of the positive comparison, if present, with zero. Let $\lambda$
+be the first zero-based position of the resulting pair. Thus $\lambda$ determines $B$ and
+all choices except possibly $j$.
+
+Provide $14L$ shared pads, all pinned false. For each anchor use $r$ fresh guard variables
+$c_0,\ldots,c_{r-1}$. Impose $c_i\leftrightarrow c_0$ for $0<i<r$ by two binary clauses. In
+the formal construction unused blocks are also allocated for the two $n$-by-$n$ arrays of
+variable indices. The dummy is the unused index $z_{0,0}$ in zero-based notation. Guards for
+different anchors are disjoint, and the same anchor always uses the same block.
+
+For each data representative include two main clauses indexed by $u=0,1$. Add the first
+$7(2\lambda+u)$ pads positively. Add all $r$ guards of the anchor positively if $j=u$ and
+negatively otherwise. Write $G^+=\bigvee_i c_i$ and $G^-=\bigvee_i\neg c_i$. The four
+possibilities for a genuine anchor, suppressing the common data context, are
+\[
+\begin{array}{@{}ccll@{}}
+\toprule
+u & \text{number of pads} & j=0 & j=1\\
+\midrule
+0 &14\lambda   &D_0\vee G^+ & D_1\vee G^-\\
+1 &14\lambda+7 &D_0\vee G^- & D_1\vee G^+\\
+\bottomrule
+\end{array}
+\]
+The two rows have different widths. Within each row the two columns differ by exactly $r$ in
+their counts of positive literals.
+
+\paragraph{Lower bound at $r-1$ local reversals.}
+A main clause has width $2|B|+7(2\lambda+u)+r$. Subtract $r$ and divide by seven, rounding
+down. Since $2|B|\le6$, this recovers $2\lambda+u$. Width therefore fixes the row, the base
+clause and every data choice except possibly the anchor variant. The two $D$ clauses each
+contribute one positive literal. Changing $j$ changes the number of positive literals by
+$r$. A signed permutation reversing at most $r-1$ names changes this count by at most $r-1$
+in a non-tautological clause, regardless of how many other names move. The main clause is
+fixed. Section~\ref{sec:proj} gives the lower bound.
+
+\paragraph{The role of the two rows.}
+With only the top row, setting every guard true discards the clause for $D_0$. With both
+rows, either common assignment to the guards leaves a clause for each variant. Omitting the
+seven extra pads in the second row would let a positive exchange of the data bits carry the
+first column into the second column of the other row. The width difference prevents exactly
+that exchange. The auxiliary equality clauses themselves have width two and their data
+projections are empty.
+
+\section{Global automorphisms and the support-two case}
+
+\paragraph{Completing the upper bound for $H_{n,r}$.}
+At comparison $x$ exchange its two data bits $a_0,a_1$ positively and flip all $r$ of its
+guards in place. Fix everything else. The map is an involution of support $r+2$ with $r$
+reversals. It exchanges $D_0,D_1$ and fixes each of $N^+,N^-$. Where $x$ is the anchor it
+simultaneously exchanges $G^+,G^-$, interchanging the columns in each row of the table. The
+label is unchanged. The two clauses for each guard equality are interchanged and every unit
+is fixed. This proves that the move is a global automorphism.
+
+To recover an input representative, remove the pads from its two rows with their units.
+Resolve each occurrence of $c_i$ for $i>0$ with $\neg c_i\vee c_0$, and each occurrence of
+$\neg c_i$ with $c_i\vee\neg c_0$. This leaves the same data clause with $c_0$ in one row
+and $\neg c_0$ in the other. Resolve them. For $r=1$ the last resolution suffices once the
+pads have gone.
+
+Keep variant zero for every positive comparison and both choices on all other literals. Each
+input has at most eight such representatives. A derived chain prefix has at most one
+terminal positive $z$ and all other literals are positive comparisons. In a descent stage
+the intermediate clauses have at most one negative comparison, with the other comparisons
+positive. Thus at most two representatives are needed on any derived line. On a $z$ pivot
+all four parent variants are already present for the chosen contexts. On a comparison pivot
+recover the missing $D_1$ by the global involution. Section~\ref{sec:lift} then applies with
+three ordinary resolutions.
+
+\paragraph{Construction of $S_n$.}
+Invert the two-bit equality representation on every comparison block and keep it unchanged
+on chain blocks. Thus a positive comparison now has variants $N^+,N^-$, and a negative
+comparison has $D_0,D_1$. Use the same label $\lambda$ as in Section~\ref{sec:sign}, with
+one row and no guards. Add the first $7\lambda$ of $7L$ pads positively and pin them false.
+
+Width $2|B|+7\lambda$ determines $\lambda$. The two possible positive comparison variants
+contribute two and zero positive literals. Hence even a single reversal per local step, with
+unlimited renamings, cannot change a main clause. Lemmas~\ref{lem:fixed}
+and~\ref{lem:random} apply with the inverted blocks.
+
+The global signed transposition
+\[
+  a_0\longmapsto\neg a_1,\qquad a_1\longmapsto\neg a_0
+\]
+exchanges $N^+$ and $N^-$ and fixes each $D_j$ as a set. No label changes because the
+transformed choice is precisely the one erased when defining $\lambda$. This involution has
+total support two. After removal of the pads, the same representative simulation works with
+the roles of the comparison parents interchanged. This proves the last row of
+Theorem~\ref{th:main}.
+
+\paragraph{Two consequences of the global construction.}
+A global copy is legal locally, and a lower bound against all local copies also holds
+globally. Hence the formulas $H_{n,r}$ give adjacent separations in the reversal count
+within each of the global and local systems. The special formula $S_n$ improves the total
+support of the short proof when $r=2$, from four names to two.
+
+\section{Size bounds and uniform families}\label{sec:counts}
+For clarity, count base inputs by their listed occurrences, so $|F_n|\le 3n^3$ even with
+redundant antisymmetry clauses. The number of base pivots is
+\[
+  n(n-2)+\sum_{m=2}^n m(m-1)
+   = n(n-2)+(n^3-n)/3\le n^3 .
+\]
+The following estimates are deliberately rounded up. They include a separate allowance for
+loading all input clauses before beginning the simulation.
+
+\paragraph{Local support.}
+For $A_{n,s}$ there are at most $2n^2$ base blocks, each using $b+2s+(b+2)u$ names including
+pads. The number of main clauses per base input is at most $18$. Indeed, an input has at
+most two positive literals, each with at most three variants, and each negative literal has
+two. Thus $N\le15sn^2$ and $M\le54n^3+2n^2(2s+5u)\le60sn^3$. For initialization at most four
+representatives per base clause are required, each costing at most $1+6(s+u)$ lines. Each
+simulated pivot uses at most four representatives, each costing at most $b-1$ rotations and
+$2b-1$ ordinary resolutions. In total this costs at most
+\[
+  4(1+6(s+u))\,|F_n| +28 n^3\le200sn^3
+\]
+before the initial load, giving the stated $260sn^3$ bound.
+
+\paragraph{Sign budgets.}
+For $H_{n,r}$ the two rows give at most $16|F_n|$ main clauses. The units number $14L$, and
+there are at most $4rn^2$ binary equality clauses. The data and guard names use at most
+$2n^2(2+r)$ variables. For each required representative a row costs at most $1+28L+2r$ lines
+including unit and binary premises, and the last resolution costs one more. At most eight
+representatives per input and two per derived clause suffice. Each derived representative
+costs at most four lines, giving
+\[
+  \bigl(2(1+28L+2r)+1\bigr)\,8|F_n|+8n^3
+\]
+before the initial load. For $S_n$ there are at most $8|F_n|+7L$ inputs and $4n^2+7L$ names.
+The initialization cost is at most $(1+14L)\,8|F_n|$ and the same pivot bound applies.
+Substituting $L\le24n^3$ and $|F_n|\le3n^3$ and adding the respective loads gives the bounds
+in Section~\ref{sec:rules}.
+
+\paragraph{A family indexed by the exponent.}
+Suppose $1\le k(N)\le\lfloor\log_2N\rfloor$ eventually. For the family index $t$ of
+\cite[Definition 9]{G}, choose exactly $N=t^3$ names and set $n=t$. Eventually
+$15(k(t^3)+1)\le t$, so the padding argument of Corollary~\ref{cor:exact} applies with this
+choice of $n$. The short proof has at most $18t^4$ lines and the lower bound is $2^{\lfloor
+t/6\rfloor}$. This argument uses only the pointwise bounds on $k$. A polynomial-time
+computable budget suffices for checking the rule in polynomial time.
+
+\section{Counting only resolution inferences}\label{sec:cuts}
+A copy can transfer the result of a large derivation in a single step. How many ordinary
+resolutions must the prover still perform?
+
+\begin{thm}\label{th:cuts}
+In each lower system of Theorem~\ref{th:main}, let $K$ count only the resolution inferences
+in a static refutation with fixed justifications. Permit arbitrary weakening, tautologies
+and any choice of complementary pivot pair. Then
+\[
+  K\ \ge\ \left(\frac{2b}{b+1}\right)^{\lfloor n/2\rfloor},
+\]
+where $b$ is as in Section~\ref{sec:local} for $A_{n,s}$, including the versions with fresh
+units, and $b=2$ for $H_{n,r}$ and $S_n$. Thus the base is $3/2$ for odd $s$ and $4/3$
+otherwise.
+\end{thm}
+
+\begin{proof}
+First consider finite explanation trees without weakening, with a unique clash at each
+resolution. Each node has a set of available input premises. At a copy by $\sigma$ one can
+explain the source clause under any input set whose image is available at that node.
+Different occurrences of a clause can have different explanations. Let $P$ be the set of
+distinct data projections of resolution conclusions in this tree, taken at the resolutions
+themselves, before any subsequent copies.
+
+Set the auxiliaries false and choose a random restriction as in Lemma~\ref{lem:random}. A
+projection is \emph{hit} if it survives this random restriction and still meets at least
+$w=\lfloor n/2\rfloor$ live blocks. Suppose no member of $P$ is hit.
+
+Call a permutation $\rho$ compatible at a node if it sends each available premise to an
+input with unchanged data projection. For every such $\rho$ and conclusion $C$ we show that
+$(\rho C)|_X=C|_X$ and that, if $\rho C$ survives both restrictions, its live clause cannot
+be falsified by an admissible position of Lemma~\ref{lem:base}. We identify the live bits
+with the base variables by the signed renaming of Lemma~\ref{lem:random}.
+
+The input case follows from compatibility and the game property. At a copy by $\sigma$, both
+$\sigma$ and $\rho\circ\sigma$ are compatible at the source, by input stability and the
+premise condition. Apply induction twice. The projections agree, and the composite supplies
+the assertion about falsification.
+
+At a resolution, the induction hypothesis fixes both parent projections. The unique clash
+argument of Lemma~\ref{lem:fixed} therefore fixes the projection of the conclusion. If its
+live clause could be falsified, an assigned pivot would give a falsified parent by following
+the false pivot literal. At a live pivot the clause meets fewer than $w$ blocks since it was
+not hit. Answer the pivot query if needed, follow the falsified parent and forget extraneous
+variables. Either case contradicts induction.
+
+The empty clause survives and is falsified by the empty position. Applying the invariant at
+the root with the identity permutation shows that every restriction hits $P$. Each member
+has hit probability at most $((b+1)/(2b))^w$, by the block estimate of
+Lemma~\ref{lem:random}. The union bound proves the claim with $|P|$ in place of $K$.
+
+Finally normalize a fixed proof as in Lemma~\ref{lem:fixed}, choosing a single stronger
+clause per non-tautological line. Inputs, weakenings and copies introduce no resolution.
+Each original resolution contributes at most one new projected conclusion. Unfolding these
+explanations preserves that set of projections, so $|P|\le K$.
+\end{proof}
+
+\section{Which names does a local copy move?}\label{sec:boundary}
+A full permutation and its restriction to a source can have different costs. Consider a
+three-bit block and the two clauses
+\[
+ D_0=a_0\vee\neg a_1,\qquad D_1=a_1\vee\neg a_2.
+\]
+A positive map sending $D_0$ to $D_1$ takes $a_0$ to $a_1$ and $a_1$ to $a_2$. A permutation
+must move $a_2$ as well, since $a_2$ already has a preimage. Yet $a_2$ may be absent from
+every premise of the copied line.
+
+For a copy of $(\Gamma,C)$ define its \emph{source cost} by
+\[
+  \bigl|\{x\in\operatorname{Var}(\Gamma)\cup\operatorname{Var}(C):\pi(x)\ne x\}\bigr|.
+\]
+Keep the same bijections and the same premise requirements as before. Charge only this cost,
+so a change to a name that occurs solely on the image side is free.
+
+\begin{thm}\label{th:boundary}
+For $n\ge3$ and $s=b+2u\ge2$ as in Section~\ref{sec:local}, $A_{n,s}$ has a refutation of at
+most $260sn^3$ lines using positive local copies of source cost at most $2+u$. In
+particular, $s-1$ suffices for every $s\ge3$.
+\end{thm}
+\begin{proof}
+Use the simulation of Section~\ref{sec:local} with smaller premise sets. For each variable
+$x$ outside the set of earlier base pivots on the current line's ancestry, maintain the
+following properties.
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}
+\item Every supporting positive occurrence of $x$ uses $D_0$. No private pad of a different
+positive variant occurs in the premises, even in a unit.
+\item In a three-bit block, if $a_2$ of $x$ occurs in a supporting input then $\neg x$ is
+still present in the current base clause.
+\end{enumerate}
+At initialization use only the necessary units as premises. The canonical positive variant
+uses only $a_0,a_1$. All other occurrences of $a_2$ come from negative literals. At a base
+resolution the nonpivot literals survive, so taking the union preserves both properties away
+from the pivot. A copy changes only the pivot block and its private pads. We can retain both
+the source and image premises as the pivot joins the set of used pivots.
+
+Regularity supplies these properties at the positive parent when $D_j$ is needed. This
+parent contains no $\neg x$, so the moved names on the source side lie among $a_0,a_1$ and
+the $u$ private pads for $D_0$. The rotation and pad exchange therefore cost at most $2+u$.
+All inputs can still be loaded initially. The simulation has the same line bound, and
+$2+u\le s-1$ for $s\ge3$.
+\end{proof}
+
+\paragraph{A concrete distinction.}
+For $n=160$ and $s=3$, a source budget of two permits a refutation in at most
+$3{,}194{,}880{,}000$ lines. Under full support, Theorem~\ref{th:cuts} requires at least
+$\lceil(3/2)^{80}\rceil=122{,}264{,}598{,}055{,}705$ resolution steps.
+Theorem~\ref{th:boundary} concerns these witnesses. It leaves open whether different
+witnesses separate adjacent source costs.
+
+\section*{Formal verification}
+\addcontentsline{toc}{section}{Formal verification}
+The \link{https://github.com/kirakirag/resolution-symmetries/tree/v1.0.0/lean}{formalization} uses Lean 4.36.0 and its standard library. Run \file{lake build} in \file{lean/} and import \file{Publication} for all statements. The manuscript (\link{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}) and the code (Apache 2.0) are available at
+\begin{center}\small
+\url{https://github.com/kirakirag/resolution-symmetries/releases/tag/v1.0.0}
+\par\bigskip
+\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Claim & Lean declaration\\
+\midrule
+Adjacent local support & \file{Hierarchies.local\_support}\\
+Global versus local sign budgets & \file{Hierarchies.reversal\_count}\\
+Two-name signed swap & \file{Hierarchies.support\_two}\\
+Exact sizes for $[15(k+1)]^3\le N$ & \file{Hierarchies.exact\_local}\\
+All $1\le k\le\lfloor\log_2 N\rfloor$ & \file{Hierarchies.logarithmic\_support}\\
+Family indexed by $t$ & \file{Referee.cubic\_family}\\
+Resolution count for $A_{n,s}$ & \file{Histories.supportCuts}, \file{Histories.paddedCuts}\\
+Resolution count for $H_{n,r}$ and $S_n$ & \file{Histories.signCuts}, \file{Histories.swapCuts}\\
+Source cost & \file{Boundary.sourceBudget}, \file{Boundary.oneBelow}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The formal statements include unsatisfiability, existence of ordinary refutations, the
+finite bounds and the uniform comparison with each $cN^d$ for natural $c,d$. The module
+\file{Bridge} restates the three separations with chronological proofs, forward images of
+clauses and a separate sign bit per name.
+
+The script \file{reproduce.py} rebuilds the project and exports 539 named public theorems
+with their dependencies. Lean and Nanoda check these proof terms. The export contains 4,988
+declarations. The only exported axioms are propositional extensionality, classical choice
+and quotient soundness. The SHA-256 digest of the manifest \file{reports/source-sha256.txt}
+for the 38 Lean files is
+\par\nobreak\smallskip\noindent{\ttfamily\footnotesize
+1d4f7d61722dcc72c0482efb5075a762d29d00146cef18f8f1f8a6e85d86cde0}\par
+
+\paragraph{Use of AI.}
+The investigation began from the public problem in \cite{G} and the distinct construction in
+\cite{R}. OpenAI Codex developed the mathematical arguments and generated the manuscript.
+Codex and Anthropic Claude Opus 5.5 produced the Lean formalization. AI tools assisted with
+literature searches and technical checks. Formal checking cannot establish priority or
+settle which convention an earlier author intended.
+
+\phantomsection\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{11}\small\setlength{\itemsep}{4pt}\setlength{\parskip}{0pt}
+\bibitem{AU} N. H. Arai and A. Urquhart.
+\link{https://doi.org/10.1007/10722086_3}{Local symmetries in propositional logic}.
+TABLEAUX 2000, pp.~40--51.
+\bibitem{Art} N. Arteche.
+\link{https://arxiv.org/abs/2612.22676}{Resolution lower bounds versus the weak pigeonhole principle}. arXiv:2612.22676, 2026, \S6.
+\bibitem{AD} A. Atserias and V. Dalmau.
+\link{https://doi.org/10.1016/j.jcss.2007.06.025}{A combinatorial characterization of resolution width}.
+J. Comput. System Sci. 74 (2008), 323--334.
+\bibitem{BG} M. L. Bonet and N. Galesi.
+\link{https://doi.org/10.1007/s000370100000}{Optimality of size-width tradeoffs for resolution}.
+Comput. Complexity 10 (2001), 261--276.
+\bibitem{BT} I. Bonacina and N. Talebanfard.
+\link{https://doi.org/10.4230/LIPIcs.IPEC.2015.248}{Strong ETH and resolution via games and the multiplicity of strategies}. IPEC 2015, pp.~248--257.
+\bibitem{G} N. Gaevoy.
+\link{https://doi.org/10.4230/LIPIcs.MFCS.2026.97}{The power of small symmetries}.
+MFCS 2026, article 97. \link{https://arxiv.org/abs/2606.25895}{Full version}. Theorem numbers refer to the conference version.
+\bibitem{K} B. Krishnamurthy.
+\link{https://doi.org/10.1007/BF00265682}{Short proofs for tricky formulas}.
+Acta Inform. 22 (1985), 253--275.
+\bibitem{R} \texttt{kolinhuang0427/open-math-results}.
+\link{https://github.com/kolinhuang0427/open-math-results/blob/313fcff443d5470f67193aefae7e4f8baecf1ca0/targets/gaevoy-2606.25895-src2-1/PROOF.md}{Exponential separation of 1-SRC-II from resolution}. Guarded Tseitin construction, revision \texttt{313fcff}.
+\bibitem{SS} P. Schweitzer and C. Seebach.
+\link{https://doi.org/10.4230/LIPIcs.STACS.2021.58}{Resolution with symmetry rule applied to linear equations}. STACS 2021, article 58.
+\bibitem{Sz} S. Szeider.
+\link{https://doi.org/10.1007/s00224-004-1192-0}{The complexity of resolution with generalized symmetry rules}.
+Theory Comput. Syst. 38 (2005), 171--188.
+\bibitem{U} A. Urquhart.
+\link{https://doi.org/10.1016/S0166-218X(99)00039-6}{The symmetry rule in propositional logic}.
+Discrete Appl. Math. 96--97 (1999), 177--193.
+\end{thebibliography}
+\end{document}

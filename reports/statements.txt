@@ -1,0 +1,99 @@
+Hierarchies.local_support (n s : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) :
+  Hierarchies.Separation (OneMore.FA n s) (15 * s * n ^ 2) (60 * s * n ^ 3) false
+    (fun σ => OneMore.allowPos σ ∧ StaticProjection.SupportAtMost Prod.fst s σ) (260 * s * n ^ 3)
+    (StaticProjection.SupportAtMost Prod.fst (s - 1)) n
+Hierarchies.reversal_count (n r : Nat) (hn : 3 ≤ n) (hr : 1 ≤ r) :
+  Hierarchies.Separation (SignHierarchy.input n r) (400 * n ^ 3 + 4 * (r * n ^ 2)) (400 * n ^ 3 + 4 * (r * n ^ 2)) true
+    (fun σ => SignHierarchy.cost r σ ∧ StaticProjection.SupportAtMost Prod.fst (2 + r) σ)
+    (34000 * n ^ 6 + 100 * (r * n ^ 3)) (SignHierarchy.cost (r - 1)) n
+Hierarchies.support_two (n : Nat) (hn : 3 ≤ n) :
+  Hierarchies.Separation (OneMore.FS n) (200 * n ^ 3) (200 * n ^ 3) true (StaticProjection.SupportAtMost Prod.fst 2)
+    (10200 * n ^ 6) (SignHierarchy.cost 1) n
+Hierarchies.exact_local (N k : Nat) (hk : 1 ≤ k) (room : (15 * (k + 1)) ^ 3 ≤ N) :
+  have n := Hierarchies.orderSize N k;
+  15 * (k + 1) ≤ n ∧
+    N < 4 * n ^ 3 ∧
+      n ≤ N ∧
+        ∃ F,
+          Review.Exactly F N ∧
+            Review.Unsat F ∧
+              Review.Short false OneMore.baseCut F (OneMore.allowUp (k + 1)) (18 * N * n) ∧
+                Review.Hard F (StaticProjection.SupportAtMost Prod.fst k) n
+Hierarchies.cube_root_support (c d : Nat) :
+  ∃ T,
+    ∀ (N k : Nat),
+      T ≤ N →
+        1 ≤ k →
+          (15 * (k + 1)) ^ 3 ≤ N →
+            have n := Hierarchies.orderSize N k;
+            c * N ^ d < 2 ^ (n / 6) ∧
+              ∃ F,
+                Review.Exactly F N ∧
+                  Review.Unsat F ∧
+                    Review.Short false OneMore.baseCut F (OneMore.allowUp (k + 1)) (18 * N ^ 2) ∧
+                      Review.Hard F (StaticProjection.SupportAtMost Prod.fst k) n
+Hierarchies.logarithmic_support (c d : Nat) :
+  ∃ T,
+    ∀ (N k : Nat),
+      T ≤ N →
+        1 ≤ k →
+          k ≤ N.log2 →
+            have n := Hierarchies.orderSize N k;
+            c * N ^ d < 2 ^ (n / 6) ∧
+              ∃ F,
+                Review.Exactly F N ∧
+                  Review.Unsat F ∧
+                    Review.Short false OneMore.baseCut F (OneMore.allowUp (k + 1)) (18 * N ^ 2) ∧
+                      Review.Hard F (StaticProjection.SupportAtMost Prod.fst k) n
+Referee.restrict_move (F : Referee.Formula) (m : Referee.Move) {k : Nat} (budget : Referee.moves k m) :
+  ∃ t, Referee.Smaller m t ∧ Referee.Agrees F m t ∧ Referee.Internal F t
+Referee.local_support (n s : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) :
+  Referee.Claim (OneMore.FA n s) (15 * s * n ^ 2) (60 * s * n ^ 3) false (Referee.positive s) (260 * s * n ^ 3)
+    (Referee.moves (s - 1)) n
+Referee.reversal_count (n r : Nat) (hn : 3 ≤ n) (hr : 1 ≤ r) :
+  Referee.Claim (SignHierarchy.input n r) (400 * n ^ 3 + 4 * (r * n ^ 2)) (400 * n ^ 3 + 4 * (r * n ^ 2)) true
+    (fun m => Referee.flips r m ∧ Referee.moves (r + 2) m) (34000 * n ^ 6 + 100 * (r * n ^ 3)) (Referee.flips (r - 1)) n
+Referee.support_two (n : Nat) (hn : 3 ≤ n) :
+  Referee.Claim (OneMore.FS n) (200 * n ^ 3) (200 * n ^ 3) true (Referee.moves 2) (10200 * n ^ 6) (Referee.flips 1) n
+Referee.cubic_family (budget : Nat → Nat) (sched : ∃ T, ∀ (N : Nat), T ≤ N → 1 ≤ budget N ∧ budget N ≤ N.log2) :
+  ∃ start,
+    ∀ (t : Nat),
+      start ≤ t →
+        ∃ F,
+          Referee.Exactly F (t ^ 3) ∧
+            Referee.Contradictory F ∧
+              Referee.Short F (Referee.positive (budget (t ^ 3) + 1)) false (18 * t ^ 4) ∧
+                Referee.Long F (Referee.moves (budget (t ^ 3))) t
+Histories.support (n s : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) {labels : List (StaticProjection.Clause OneMore.Lit)}
+  (e :
+    Histories.Explain OneMore.baseCut (OneMore.FA n s) (OneMore.allowLow s) labels (OneMore.FA n s)
+      StaticProjection.empty) :
+  (2 * OneMore.bOf s) ^ (n / 2) ≤ (OneMore.bOf s + 1) ^ (n / 2) * labels.length
+Histories.paddedSupport (n s k : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) {labels : List (StaticProjection.Clause OneMore.Lit)}
+  (e :
+    Histories.Explain OneMore.baseCut (Review.padded n s k) (OneMore.allowLow s) labels (Review.padded n s k)
+      StaticProjection.empty) :
+  (2 * OneMore.bOf s) ^ (n / 2) ≤ (OneMore.bOf s + 1) ^ (n / 2) * labels.length
+Histories.signs (n r : Nat) (hn : 3 ≤ n) (hr : 1 ≤ r) {labels : List (StaticProjection.Clause OneMore.Lit)}
+  (e :
+    Histories.Explain OneMore.baseCut (SignHierarchy.input n r) (SignHierarchy.cost (r - 1)) labels
+      (SignHierarchy.input n r) StaticProjection.empty) :
+  4 ^ (n / 2) ≤ 3 ^ (n / 2) * labels.length
+Histories.swap (n : Nat) (hn : 3 ≤ n) {labels : List (StaticProjection.Clause OneMore.Lit)}
+  (e :
+    Histories.Explain OneMore.baseCut (OneMore.FS n) (SignHierarchy.cost 1) labels (OneMore.FS n)
+      StaticProjection.empty) :
+  4 ^ (n / 2) ≤ 3 ^ (n / 2) * labels.length
+Histories.supportCuts (n s : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) :
+  Histories.Needs (OneMore.FA n s) (OneMore.allowLow s) ((2 * OneMore.bOf s) ^ (n / 2)) ((OneMore.bOf s + 1) ^ (n / 2))
+Histories.paddedCuts (n s k : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) :
+  Histories.Needs (Review.padded n s k) (OneMore.allowLow s) ((2 * OneMore.bOf s) ^ (n / 2))
+    ((OneMore.bOf s + 1) ^ (n / 2))
+Histories.signCuts (n r : Nat) (hn : 3 ≤ n) (hr : 1 ≤ r) :
+  Histories.Needs (SignHierarchy.input n r) (SignHierarchy.cost (r - 1)) (4 ^ (n / 2)) (3 ^ (n / 2))
+Histories.swapCuts (n : Nat) (hn : 3 ≤ n) :
+  Histories.Needs (OneMore.FS n) (SignHierarchy.cost 1) (4 ^ (n / 2)) (3 ^ (n / 2))
+Boundary.sourceBudget (n s : Nat) (hn : 3 ≤ n) (hs : 2 ≤ s) :
+  Boundary.Short (OneMore.FA n s) (2 + OneMore.uOf s) (260 * s * n ^ 3)
+Boundary.oneBelow (n s : Nat) (hn : 3 ≤ n) (hs : 3 ≤ s) : Boundary.Short (OneMore.FA n s) (s - 1) (260 * s * n ^ 3)
+Boundary.cheaper : ∃ L, Boundary.Short (OneMore.FA 160 3) 2 L ∧ 3 ^ 80 * L < 4 ^ 80

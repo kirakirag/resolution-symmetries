@@ -1,0 +1,7 @@
+name = "SymmetryResolution"
+version = "1.0.0"
+defaultTargets = ["SymmetryResolution"]
+
+[[lean_lib]]
+name = "SymmetryResolution"
+roots = ["StaticProjection", "Ancestry", "BaseOrdering", "Lift", "Counting", "LowerBoundA", "UpperMoves", "UpperSim", "UpperPads", "LocalMoves", "UpperLocal", "UpperRep", "BaseSim", "SeparationA", "SwapFamily", "SwapLower", "SwapUpper", "SwapSim", "SymmetryResolution", "Semantics", "Relaxed", "Explicit", "OneNegation", "ReviewResults", "ExactSize", "SignFamily", "SignLower", "SignMove", "SignProof", "SignInput", "SignBase", "SignResults", "ExactLocal", "Hierarchies", "Bridge", "Histories", "Boundary", "Publication"]

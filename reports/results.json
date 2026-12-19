@@ -1,0 +1,30 @@
+{
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "source_manifest_sha256": "1d4f7d61722dcc72c0482efb5075a762d29d00146cef18f8f1f8a6e85d86cde0",
+  "modules": 38,
+  "build_warnings": 0,
+  "public_theorem_roots": 539,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "fresh_kernel": "passed",
+  "exported_theorems_including_dependencies": 3000,
+  "nanoda_declarations": 4988,
+  "negative_control": "Replace the proof of Hierarchies.logarithmic_support with the type Nat.",
+  "results": {
+    "leanchecker": {
+      "original": "accepted",
+      "altered": "rejected"
+    },
+    "leanchecker-paranoid": {
+      "original": "accepted",
+      "altered": "rejected"
+    },
+    "nanoda_bin": {
+      "original": "accepted",
+      "altered": "rejected"
+    }
+  }
+}

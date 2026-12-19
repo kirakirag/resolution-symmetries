@@ -1,0 +1,23 @@
+theorem Hierarchies.logarithmic_support (c d : Nat) :
+  Exists
+    (fun (T : Nat) =>
+    forall (N k : Nat),
+    LE.le T N → LE.le (OfNat.ofNat 1) k → LE.le k (Nat.log2 N) → (let n : Nat := Hierarchies.orderSize N k;
+    And (LT.lt (HMul.hMul c (HPow.hPow N d)) (HPow.hPow (OfNat.ofNat 2) (HDiv.hDiv n (OfNat.ofNat 6))))
+      (Exists
+        (fun (F : StaticProjection.Family OneMore.Lit) =>
+        And (Review.Exactly F N)
+          (And (Review.Unsat F)
+            (And
+              (Review.Short Bool.false OneMore.baseCut F (OneMore.allowUp (HAdd.hAdd k (OfNat.ofNat 1)))
+                (HMul.hMul (OfNat.ofNat 18) (HPow.hPow N (OfNat.ofNat 2))))
+              (Review.Hard F (StaticProjection.SupportAtMost Prod.fst k) n))))))) :=
+  _
+
+axiom propext {a b : Prop} : Iff a b → Eq a b
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+
+Checked 4988 declarations with no errors
