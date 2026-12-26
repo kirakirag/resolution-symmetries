@@ -86,8 +86,9 @@ def inventory(work, logs):
             elif line.startswith("theorem "):
                 roots.append(".".join(ns + [line.split()[1]]))
         require(not ns, f"Unclosed namespace in {p}")
+    unique = set(roots)
     require(
-        len(roots) == len(set(roots)) == 539 and set(HIGHLIGHTS) <= set(roots),
+        len(roots) == len(unique) == 539 and unique.issuperset(HIGHLIGHTS),
         "The public theorem inventory changed.",
     )
     roots.sort()
@@ -128,7 +129,8 @@ def export_and_mutate(work, roots):
                     line = json.dumps(r, separators=(",", ":")).encode() + b"\n"
             dst.write(line)
     require(changes == 1, "The negative control was not created correctly.")
-    require(set(roots) <= proofs, f"Missing export roots: {set(roots) - proofs}")
+    missing = set(roots) - proofs
+    require(not missing, f"Missing export roots: {missing}")
     require(sorted(axioms) == ALLOWED, f"Unexpected exported axioms: {axioms}")
     return good.name, bad.name, len(proofs)
 
@@ -137,13 +139,7 @@ def check(work, logs, fresh):
     def run(program, filename, reject=False):
         print(" ".join(program), flush=True)
         result = subprocess.run(
-            program,
-            check=False,
-            cwd=work,
-            text=True,
-            encoding="utf-8",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            program, cwd=work, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT
         )
         output = result.stdout.replace(str(work), ".")
         (logs / filename).write_text(output, encoding="utf-8")
@@ -164,15 +160,17 @@ def check(work, logs, fresh):
 
     probe("Statements.lean", (f"#check {t}\n" for t in HIGHLIGHTS), "statements.txt")
     ax = probe("Axioms.lean", (f"#print axioms {t}\n" for t in roots), "axioms.txt")
+    # Parse the report once. Lean names can contain trailing primes.
+    reports = {}
+    for name, deps in re.findall(
+        r"'(\S+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])", ax
+    ):
+        reports.setdefault(name, deps)
+    allowed = set(ALLOWED)
     for t in roots:
-        match = re.search(
-            re.escape(f"'{t}' ")
-            + r"(?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])",
-            ax,
-        )
-        require(match is not None, f"Missing axiom report for {t}")
-        if match[1]:
-            require(set(re.split(r",\s*", match[1])) <= set(ALLOWED), f"Check the axioms of {t}")
+        require(t in reports, f"Missing axiom report for {t}")
+        if reports[t]:
+            require(set(re.split(r",\s*", reports[t])) <= allowed, f"Check the axioms of {t}")
     if fresh:
         run(["lake", "env", "leanchecker", "-v", "--fresh", ROOT], "fresh-kernel.txt")
 
